@@ -16,9 +16,10 @@ const flowStatus = document.getElementById("flow-status");
 const completeButton = document.getElementById("complete-button");
 const completeResult = document.getElementById("complete-result");
 const flowOrder = ["start", "input", "review", "complete"];
-const stepNames = ["시작", "입력", "확인", "완료"];
-const saveButton = document.getElementById("save-plan");
+const stepNames = ["시작", "입력", "확인", "보관 완료"];
 const saveMessage = document.getElementById("save-message");
+const retrySaveButton = document.getElementById("retry-save");
+const completeMessage = document.getElementById("complete-message");
 const savedList = document.getElementById("saved-list");
 const savedCardTemplate = document.getElementById("saved-card-template");
 const savedEmpty = document.getElementById("saved-empty");
@@ -31,6 +32,7 @@ const storageKey = "drawing-note-plans-v1";
 let currentStep = "start";
 let planChecked = false;
 let currentPlan = null;
+let completedPlanId = null;
 let savedPlans = [];
 let selectedPlanId = null;
 let lastRemoved = null;
@@ -86,7 +88,7 @@ function checkPlan(event) {
   confirmButton.textContent = "계획 확인 완료";
   confirmButton.disabled = true;
   completeButton.disabled = false;
-  completeButton.textContent = "계획 작성 완료";
+  completeButton.textContent = "목록에 보관하고 완료";
   showStep("review");
 }
 
@@ -108,7 +110,7 @@ function resetPlan() {
   result.textContent = "";
   completeResult.textContent = "";
   completeButton.disabled = false;
-  completeButton.textContent = "계획 작성 완료";
+  completeButton.textContent = "목록에 보관하고 완료";
   memoCount.textContent = "0 / 300자";
   memoCount.className = "field-help";
   showTimeGuide("");
@@ -174,29 +176,59 @@ function backToInput() {
 }
 
 function completePlan() {
-  if (currentStep !== "review" || !planChecked) {
+  if (currentStep !== "review" || !planChecked || !currentPlan) {
     return;
   }
-  completeResult.textContent = result.textContent;
+  const existingPlan = savedPlans.find(function (plan) {
+    return samePlan(plan, currentPlan);
+  });
+  const plan = existingPlan || {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    subject: currentPlan.subject,
+    minutes: currentPlan.minutes,
+    memo: currentPlan.memo,
+    email: currentPlan.email
+  };
+  const nextPlans = existingPlan ? savedPlans : [plan].concat(savedPlans);
+  if (!writeSavedPlans(nextPlans)) {
+    showSaveMessage(libraryMessage.textContent, "error");
+    retrySaveButton.hidden = false;
+    saveMessage.focus();
+    return;
+  }
+  savedPlans = nextPlans;
+  completedPlanId = plan.id;
+  selectedPlanId = plan.id;
+  saveMessage.hidden = true;
+  retrySaveButton.hidden = true;
+  completeResult.textContent = formatPlan(plan);
+  completeMessage.textContent = existingPlan
+    ? "같은 내용의 계획이 이미 보관되어 있어 추가하지 않았습니다. 아래 버튼으로 기존 계획을 다시 볼 수 있습니다."
+    : "보관을 마쳤습니다. 이제 정한 대상과 시간에 맞춰 그림을 그려 보세요.";
+  completeMessage.className = "feedback " + (existingPlan ? "info" : "success");
+  renderSavedPlans();
+  showLibraryMessage(existingPlan ? "이미 보관한 계획을 다시 확인할 수 있습니다." : "계획을 보관했습니다. 다시 열기를 누르면 내용을 볼 수 있습니다.", "success");
   completeButton.disabled = true;
-  completeButton.textContent = "완료됨";
-  updateSaveButton();
   showStep("complete");
 }
 
 function backToReview() {
   completeButton.disabled = false;
-  completeButton.textContent = "계획 작성 완료";
+  completeButton.textContent = "목록에 보관하고 완료";
   showStep("review");
 }
 
-function restartFlow() {
+function restartFlow(event) {
   form.reset();
   clearFeedback();
   setActiveTab(tabs[0]);
   selectedPlanId = null;
   renderSavedPlans();
-  showStep("start");
+  const nextStep = event.currentTarget.id === "restart-complete" ? "input" : "start";
+  showStep(nextStep);
+  if (nextStep === "input") {
+    subject.focus();
+  }
 }
 
 function formatPlan(plan) {
@@ -225,26 +257,11 @@ function showSaveMessage(text, state) {
 
 function clearSaveState() {
   currentPlan = null;
+  completedPlanId = null;
   saveMessage.textContent = "";
   saveMessage.className = "feedback";
   saveMessage.hidden = true;
-  updateSaveButton();
-}
-
-function updateSaveButton() {
-  const alreadySaved = currentPlan && savedPlans.some(function (plan) {
-    return samePlan(plan, currentPlan);
-  });
-  saveButton.disabled = !storageReady || Boolean(alreadySaved);
-  saveButton.textContent = alreadySaved ? "목록에 보관됨" : "이 계획을 목록에 보관";
-  if (!storageReady) {
-    showSaveMessage("보관 목록을 읽지 못해 보관을 멈췄습니다. 저장 설정을 확인하고 목록 새로 불러오기를 눌러 주세요.", "error");
-  } else if (alreadySaved) {
-    showSaveMessage("같은 내용의 계획이 목록에 있습니다. 보관한 계획 보기에서 다시 열어 보세요.", "info");
-  } else {
-    saveMessage.textContent = "";
-    saveMessage.hidden = true;
-  }
+  retrySaveButton.hidden = true;
 }
 
 function validSavedPlan(plan) {
@@ -272,14 +289,13 @@ function loadSavedPlans() {
     loadedStorage = stored;
     storageReady = true;
     savedPlans = plans;
-    savedEmpty.querySelector("p").textContent = "아직 보관한 계획이 없습니다. 연습 계획을 완료한 뒤 목록에 보관해 보세요.";
+    savedEmpty.querySelector("p").textContent = "아직 보관한 계획이 없습니다. 연습 계획을 작성하고 보관해 보세요.";
   } catch (error) {
     storageReady = false;
     savedEmpty.querySelector("p").textContent = "보관한 목록을 불러오지 못했습니다. 브라우저 저장 설정을 확인한 뒤 새로고침해 주세요.";
-    showLibraryMessage("기존 데이터를 보호하기 위해 새 보관을 멈췄습니다. 작성·확인·완료 기능은 계속 이용할 수 있습니다.", "error");
+    showLibraryMessage("기존 데이터를 보호하기 위해 보관을 멈췄습니다. 작성과 확인은 계속할 수 있습니다. 저장 설정을 확인한 뒤 목록 새로 불러오기를 눌러 주세요.", "error");
   }
   renderSavedPlans();
-  updateSaveButton();
 }
 
 function writeSavedPlans(plans) {
@@ -329,31 +345,25 @@ function renderSavedPlans() {
   undoButton.hidden = !lastRemoved;
 }
 
-function savePlan() {
-  if (currentStep !== "complete" || !planChecked || !currentPlan || !storageReady) {
-    return;
-  }
-  if (savedPlans.some(function (plan) { return samePlan(plan, currentPlan); })) {
-    updateSaveButton();
-    return;
-  }
-  const plan = {
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-    subject: currentPlan.subject,
-    minutes: currentPlan.minutes,
-    memo: currentPlan.memo,
-    email: currentPlan.email
-  };
-  const nextPlans = [plan].concat(savedPlans);
-  if (!writeSavedPlans(nextPlans)) {
+function retrySaving() {
+  loadSavedPlans();
+  if (storageReady) {
+    completePlan();
+  } else {
     showSaveMessage(libraryMessage.textContent, "error");
+    saveMessage.focus();
+  }
+}
+
+function viewCompletedPlan(event) {
+  event.preventDefault();
+  if (!savedPlans.some(function (plan) { return plan.id === completedPlanId; })) {
+    showLibraryMessage("이 계획은 목록에서 빠져 있습니다. 다른 계획을 열거나 새 계획을 만들어 주세요.", "info");
+    document.getElementById("saved-title").focus();
+    document.getElementById("saved-plans").scrollIntoView({ block: "start" });
     return;
   }
-  savedPlans = nextPlans;
-  renderSavedPlans();
-  updateSaveButton();
-  showSaveMessage("보관했습니다. 보관한 계획 보기에서 다시 열어 보세요.", "success");
-  showLibraryMessage("계획을 하나 보관했습니다. 다시 열기를 누르면 내용을 볼 수 있습니다.", "success");
+  openSavedPlan(completedPlanId);
 }
 
 function openSavedPlan(id) {
@@ -396,7 +406,6 @@ function removeSavedPlan(id) {
     selectedPlanId = null;
   }
   renderSavedPlans();
-  updateSaveButton();
   showLibraryMessage("‘" + plan.subject + "’ 계획을 목록에서 뺐습니다. 되돌리기로 복구할 수 있습니다.", "info");
   undoButton.focus();
 }
@@ -421,7 +430,6 @@ function undoRemove() {
   savedPlans = nextPlans;
   lastRemoved = null;
   renderSavedPlans();
-  updateSaveButton();
   showLibraryMessage("마지막으로 뺀 계획을 원래 자리에 되돌렸습니다.", "success");
   document.getElementById("saved-title").focus();
 }
@@ -515,7 +523,8 @@ function moveTab(event) {
 form.addEventListener("submit", checkPlan);
 form.addEventListener("input", updatePlan);
 form.addEventListener("reset", resetPlan);
-saveButton.addEventListener("click", savePlan);
+retrySaveButton.addEventListener("click", retrySaving);
+document.getElementById("view-saved-plan").addEventListener("click", viewCompletedPlan);
 savedList.addEventListener("click", handleSavedAction);
 document.getElementById("close-saved").addEventListener("click", closeSavedPlan);
 undoButton.addEventListener("click", undoRemove);

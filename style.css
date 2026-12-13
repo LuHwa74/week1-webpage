@@ -78,6 +78,18 @@ nav a:hover {
   background: #efe3d2;
 }
 
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.intro-actions .button, .intro-actions .reset-button {
+  margin-top: 0;
+}
+
 .label, .number {
   color: #9b4d35;
   font-size: 14px;
@@ -622,6 +634,11 @@ output:not([hidden]) {
 
   .flow-actions {
     flex-direction: column;
+  }
+
+  .intro-actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .flow-actions .button {
