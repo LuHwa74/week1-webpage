@@ -7,6 +7,7 @@ GitHub 저장소 주소: https://github.com/LuHwa74/week1-webpage/tree/final
 개선 기록(중간고사 이후):
 https://github.com/LuHwa74/week1-webpage/commit/78e23b98923a6f5163ff5689903e31f957acea18
 동시 보관 보완: https://github.com/LuHwa74/week1-webpage/commit/14c68108a2626655ab12afa54c539a2621c959aa
+최종 화면 정리: https://github.com/LuHwa74/week1-webpage/commit/29cad1da07ed14340da07be2a7f95109eaa81467
 
 2. 서비스 소개와 이용 방법
 그림을 처음 시작하거나 꾸준히 연습하고 싶은 사람을 위한 페이지입니다. 그릴 대상과 시간을 정하고, 적어 둔 계획을 나중에 다시 볼 수 있습니다.

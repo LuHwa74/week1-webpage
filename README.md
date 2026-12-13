@@ -22,6 +22,8 @@
 
 화면 이동 보완: https://github.com/LuHwa74/week1-webpage/commit/25837045613d36f5145b9b1e4d99adf9023de722
 
+최종 화면 정리: https://github.com/LuHwa74/week1-webpage/commit/29cad1da07ed14340da07be2a7f95109eaa81467
+
 ## 확인한 내용
 
 2026년 12월 13일 Windows Chrome에서 1100px, 768px, 390px 너비로 확인했습니다. 모바일은 브라우저 화면을 390×844px로 맞춰 확인했습니다.
