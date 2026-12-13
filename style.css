@@ -423,6 +423,11 @@ input[aria-invalid="true"], select[aria-invalid="true"] {
   cursor: default;
 }
 
+.button[aria-busy="true"] {
+  background: #655a4e;
+  cursor: wait;
+}
+
 output:not([hidden]) {
   display: block;
   margin-top: 20px;

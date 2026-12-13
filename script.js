@@ -38,6 +38,7 @@ let selectedPlanId = null;
 let lastRemoved = null;
 let storageReady = true;
 let loadedStorage = null;
+let storageBusy = false;
 
 function showMessage(text, state) {
   message.textContent = text;
@@ -175,8 +176,8 @@ function backToInput() {
   showStep("input");
 }
 
-function completePlan() {
-  if (currentStep !== "review" || !planChecked || !currentPlan) {
+async function completePlan() {
+  if (currentStep !== "review" || !planChecked || !currentPlan || storageBusy) {
     return;
   }
   const existingPlan = savedPlans.find(function (plan) {
@@ -190,7 +191,7 @@ function completePlan() {
     email: currentPlan.email
   };
   const nextPlans = existingPlan ? savedPlans : [plan].concat(savedPlans);
-  if (!writeSavedPlans(nextPlans)) {
+  if (!await writeSavedPlans(nextPlans)) {
     showSaveMessage(libraryMessage.textContent, "error");
     retrySaveButton.hidden = false;
     saveMessage.focus();
@@ -199,6 +200,7 @@ function completePlan() {
   savedPlans = nextPlans;
   completedPlanId = plan.id;
   selectedPlanId = plan.id;
+  saveMessage.textContent = "";
   saveMessage.hidden = true;
   retrySaveButton.hidden = true;
   completeResult.textContent = formatPlan(plan);
@@ -298,23 +300,52 @@ function loadSavedPlans() {
   renderSavedPlans();
 }
 
-function writeSavedPlans(plans) {
+function setStorageBusy(busy) {
+  storageBusy = busy;
+  practiceSection.setAttribute("aria-busy", String(busy));
+  completeButton.disabled = busy || currentStep === "complete";
+  completeButton.textContent = busy ? "보관 중..." : "목록에 보관하고 완료";
+  completeButton.setAttribute("aria-busy", String(busy));
+  document.querySelectorAll("#review-back, #restart-review, #retry-save, #reload-saved").forEach(function (button) {
+    button.disabled = busy;
+  });
+  savedList.querySelectorAll('[data-action="remove"]').forEach(function (button) {
+    button.disabled = busy || !storageReady;
+  });
+  undoButton.disabled = busy || !storageReady;
+}
+
+async function writeSavedPlans(plans) {
   if (!storageReady) {
     showLibraryMessage("보관 목록을 읽을 수 없습니다. 저장 설정을 확인하고 목록 새로 불러오기를 눌러 주세요.", "error");
     return false;
   }
+  if (storageBusy) {
+    showLibraryMessage("목록을 보관하는 중입니다. 잠시 뒤 다시 시도해 주세요.", "info");
+    return false;
+  }
+  if (!navigator.locks) {
+    showLibraryMessage("이 환경에서는 안전한 보관을 지원하지 않습니다. HTTPS로 배포된 주소를 최신 브라우저에서 열어 주세요.", "error");
+    return false;
+  }
+  const expectedStorage = loadedStorage;
+  setStorageBusy(true);
   try {
-    if (localStorage.getItem(storageKey) !== loadedStorage) {
-      showLibraryMessage("다른 탭에서 목록이 바뀌었습니다. 목록 새로 불러오기를 누른 뒤 다시 시도해 주세요. 작성한 계획은 그대로 유지됩니다.", "error");
-      return false;
-    }
-    const nextStorage = JSON.stringify(plans);
-    localStorage.setItem(storageKey, nextStorage);
-    loadedStorage = nextStorage;
-    return true;
+    return await navigator.locks.request(storageKey, function () {
+      if (localStorage.getItem(storageKey) !== expectedStorage) {
+        showLibraryMessage("다른 탭에서 목록이 바뀌었습니다. 목록 새로 불러오기를 누른 뒤 다시 시도해 주세요. 작성한 계획은 그대로 유지됩니다.", "error");
+        return false;
+      }
+      const nextStorage = JSON.stringify(plans);
+      localStorage.setItem(storageKey, nextStorage);
+      loadedStorage = nextStorage;
+      return true;
+    });
   } catch (error) {
     showLibraryMessage("목록을 저장하지 못했습니다. 브라우저의 저장 공간과 사이트 저장 권한을 확인한 뒤 다시 시도해 주세요.", "error");
     return false;
+  } finally {
+    setStorageBusy(false);
   }
 }
 
@@ -335,7 +366,7 @@ function renderSavedPlans() {
     const remove = item.querySelector('[data-action="remove"]');
     remove.dataset.id = plan.id;
     remove.setAttribute("aria-label", plan.subject + " 계획 목록에서 빼기");
-    remove.disabled = !storageReady;
+    remove.disabled = !storageReady || storageBusy;
     savedList.append(item);
   });
 
@@ -345,10 +376,10 @@ function renderSavedPlans() {
   undoButton.hidden = !lastRemoved;
 }
 
-function retrySaving() {
+async function retrySaving() {
   loadSavedPlans();
   if (storageReady) {
-    completePlan();
+    await completePlan();
   } else {
     showSaveMessage(libraryMessage.textContent, "error");
     saveMessage.focus();
@@ -389,7 +420,7 @@ function closeSavedPlan() {
   }
 }
 
-function removeSavedPlan(id) {
+async function removeSavedPlan(id) {
   const index = savedPlans.findIndex(function (plan) { return plan.id === id; });
   if (index === -1) {
     return;
@@ -397,7 +428,7 @@ function removeSavedPlan(id) {
   const plan = savedPlans[index];
   const followingPlan = savedPlans[index + 1];
   const nextPlans = savedPlans.filter(function (item) { return item.id !== id; });
-  if (!writeSavedPlans(nextPlans)) {
+  if (!await writeSavedPlans(nextPlans)) {
     return;
   }
   savedPlans = nextPlans;
@@ -410,7 +441,7 @@ function removeSavedPlan(id) {
   undoButton.focus();
 }
 
-function undoRemove() {
+async function undoRemove() {
   if (!lastRemoved) {
     return;
   }
@@ -424,7 +455,7 @@ function undoRemove() {
   const nextPlans = savedPlans.slice();
   const followingIndex = nextPlans.findIndex(function (plan) { return plan.id === lastRemoved.followingId; });
   nextPlans.splice(followingIndex === -1 ? nextPlans.length : followingIndex, 0, lastRemoved.plan);
-  if (!writeSavedPlans(nextPlans)) {
+  if (!await writeSavedPlans(nextPlans)) {
     return;
   }
   savedPlans = nextPlans;
