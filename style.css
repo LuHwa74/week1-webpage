@@ -1,5 +1,5 @@
 :root {
-  --paper: #f7f6f0;
+  --paper: #f7f8f7;
   --ink: #303a33;
   --muted: #62685f;
   --line: #d9ddd3;
@@ -105,20 +105,15 @@ nav a:hover {
 }
 
 .intro {
-  display: grid;
-  grid-template-columns: 1.08fr 1fr;
-  align-items: center;
-  gap: 36px;
-  padding: 64px 0 56px;
+  padding: 32px 0;
 }
 
 h1 {
-  margin: 0 0 24px;
-  font-family: "Batang", "AppleMyungjo", Georgia, serif;
-  font-size: clamp(36px, 4.4vw, 52px);
+  margin: 0 0 12px;
+  font-size: 30px;
   font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: -0.035em;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
 }
 
 p {
@@ -126,13 +121,8 @@ p {
   color: var(--muted);
 }
 
-.tagline {
-  color: var(--ink);
-  font-size: 17px;
-}
-
 .intro-copy > p {
-  max-width: 29em;
+  max-width: 42em;
 }
 
 .intro-actions {
@@ -140,7 +130,7 @@ p {
   flex-wrap: wrap;
   align-items: center;
   gap: 20px;
-  margin-top: 28px;
+  margin-top: 20px;
 }
 
 .text-link {
@@ -152,24 +142,18 @@ p {
   text-decoration: underline;
 }
 
-.intro-image {
+.about-image {
   width: 100%;
-  margin: 0;
+  max-width: 300px;
+  margin: 0 0 0 auto;
 }
 
-.intro-image img {
+.about-image img {
   display: block;
   width: 100%;
   max-width: 100%;
   height: auto;
   border-radius: 12px;
-}
-
-figcaption {
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: center;
 }
 
 .button, .reset-button {
@@ -248,8 +232,9 @@ h3 {
 
 #about {
   display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 36px;
+  grid-template-columns: 1.7fr 1fr;
+  align-items: center;
+  gap: 32px;
   padding: 32px 0;
 }
 
@@ -712,10 +697,6 @@ output:not([hidden]) {
     max-width: 470px;
   }
 
-  .intro {
-    gap: 24px;
-  }
-
   .intro-actions {
     align-items: flex-start;
     flex-direction: column;
@@ -754,18 +735,11 @@ output:not([hidden]) {
   }
 
   .intro {
-    grid-template-columns: 1fr;
-    gap: 28px;
-    padding: 36px 0;
+    padding: 28px 0;
   }
 
   h1 {
-    margin-bottom: 20px;
-    font-size: 38px;
-  }
-
-  .tagline {
-    font-size: 16px;
+    font-size: 26px;
   }
 
   .intro-copy > p {
@@ -775,16 +749,16 @@ output:not([hidden]) {
   .intro-actions {
     align-items: stretch;
     gap: 10px;
-    margin-top: 24px;
+    margin-top: 20px;
   }
 
   .text-link {
     justify-content: center;
   }
 
-  .intro-image {
-    max-width: 500px;
-    margin: 0 auto;
+  .about-image {
+    max-width: 300px;
+    margin: 20px 0 0;
   }
 
   .section {
