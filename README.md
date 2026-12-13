@@ -12,6 +12,8 @@
 
 화면이 움직이는 동안 다음 버튼을 누르기 어려운 경우가 있어, 단계가 바뀌면 화면 이동이 바로 끝나도록 했습니다. 390px 화면에서 시작하고 빈 값으로 확인한 뒤 다시 시작하는 과정을 다섯 번 반복해 봤습니다.
 
+첫 화면에는 소개 글과 스케치북 그림을 나란히 놓았습니다. 반복되던 테두리 상자는 줄이고, 계획 작성 단계와 보관 목록이 구분되도록 여백과 버튼을 정리했습니다. 모바일 메뉴는 두 줄로 줄여 계획 만들기 버튼을 빨리 찾을 수 있게 했습니다.
+
 수정 전: https://luhwa74.github.io/week1-webpage/midterm/
 
 개선 커밋: https://github.com/LuHwa74/week1-webpage/commit/78e23b98923a6f5163ff5689903e31f957acea18
@@ -36,6 +38,8 @@
 
 배포한 페이지에서도 1100px와 390px에서 입력부터 보관, 다시 보기까지 진행했습니다. 빈 값을 고친 뒤 계속 진행하는 것과 새 계획을 만들 때 입력란이 비워지는 것도 확인했습니다. 저장소와 배포 주소, 제출 자료는 로그인 없이 열리는지 확인했습니다.
 
+디자인 수정 뒤에도 Windows의 Chromium 브라우저에서 1100px·768px·390px로 다시 확인했습니다. 입력·확인·완료·다시 보기 화면에서 가로 스크롤이나 버튼 겹침은 없었습니다. 빈 값을 고친 뒤 진행하기, 긴 메모, 새 계획 만들기, 중복 보관, 빼기·되돌리기와 저장 실패 후 재시도도 정상적으로 됐습니다.
+
 ## 주소와 제출 자료
 
 최종 저장소: https://github.com/LuHwa74/week1-webpage/tree/final
@@ -51,5 +55,11 @@
 수정 후 화면: https://luhwa74.github.io/week1-webpage/docs/evidence/after-desktop.jpg
 
 모바일 화면: https://luhwa74.github.io/week1-webpage/docs/evidence/after-mobile.jpg
+
+첫 화면 수정 전: https://luhwa74.github.io/week1-webpage/docs/evidence/before-home.jpg
+
+최종 첫 화면: https://luhwa74.github.io/week1-webpage/docs/evidence/after-home.jpg
+
+모바일 첫 화면: https://luhwa74.github.io/week1-webpage/docs/evidence/after-home-mobile.jpg
 
 보관한 내용은 이 브라우저에만 저장됩니다. 다른 기기와 공유되지 않으며, 보관하기 전 내용은 새로고침하면 지워집니다. 실제 휴대전화와 Safari에서는 확인하지 않았고, 이번에는 별도 참여자 테스트를 진행하지 않았습니다.
